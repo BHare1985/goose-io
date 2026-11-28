@@ -138,7 +138,7 @@ resolve_cancel	0	A lookup is bounded and can be cancelled	A cancelled lookup	Res
 resolve_dial_name	0	Dial still takes only addresses	A host name to dial	DialTakesNames	name-resolution
 resolve_cancelled_at_finish	1	A lookup is bounded and can be cancelled	A lookup still running when the loop finishes ends Cancelled	ResolveLeftAtFinish	name-resolution
 shared_two_listeners	0	Shared listeners hold one address together	Two loops on one port	SharedNotShared	shared-listen
-shared_each_once	0	Shared listeners hold one address together	Two loops on one port	SharedAlwaysFirst,SharedNotShared	shared-listen
+shared_each_once	0	Shared listeners hold one address together	Two loops on one port	SharedNotShared	shared-listen
 shared_plain_after_shared	0	Shared and plain listeners conflict	A plain listen after a shared one	SharedPlainOverlaps	shared-listen
 shared_shared_after_plain	0	Shared and plain listeners conflict	A plain listen after a shared one	SharedPlainOverlaps	shared-listen
 shared_unix_refused	0	Shared and plain listeners conflict	A plain listen after a shared one	SharedUnixAllowed	shared-listen

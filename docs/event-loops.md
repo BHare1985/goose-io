@@ -545,7 +545,7 @@ The change add-shared-listen added the capability shared-listen. Its entry point
 | Scenario | Proved by | Fault |
 |---|---|---|
 | Two loops on one port | check `shared_two_listeners` (shared-listen capability) | `SharedNotShared` |
-| Two loops on one port | check `shared_each_once` (shared-listen capability) | `SharedAlwaysFirst`,`SharedNotShared` |
+| Two loops on one port | check `shared_each_once` (shared-listen capability) | `SharedNotShared` |
 | A plain listen after a shared one | check `shared_plain_after_shared` (shared-listen capability) | `SharedPlainOverlaps` |
 | A plain listen after a shared one | check `shared_shared_after_plain` (shared-listen capability) | `SharedPlainOverlaps` |
 | A plain listen after a shared one | check `shared_unix_refused` (shared-listen capability) | `SharedUnixAllowed` |

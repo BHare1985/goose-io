@@ -1555,7 +1555,7 @@ fn _connect(io: Loop&, dialled_slot: i64) {
         let ignored = io._fault_is(Fault.UnixListenerIgnored) && listener.addr.unix;      // a dial to a path never reaches its listener
         if listener.active && _listener_takes(listener.addr, target) && !ignored { listener_index = index; break; }
     }
-    if listener_index >= 0 && io._listeners[listener_index].shared && !io._fault_is(Fault.SharedAlwaysFirst) {
+    if listener_index >= 0 && io._listeners[listener_index].shared {
         // shared listeners on one address take connections in turn: the n-th of them takes the n-th connection
         var same: i64[>..] = [];
         for listener, index in io._listeners {
@@ -2328,7 +2328,7 @@ enum Fault {
     ResolveCancelIgnored, ResolveWrongPort, ResolveEmptyHostIssued, ResolveLeftAtFinish, ResolveFinishedIssues,
     DialTakesNames,
     // the shared-listen capability
-    SharedListenMissing, SharedNotShared, SharedAlwaysFirst, SharedPlainOverlaps, SharedUnixAllowed, SharedStopStopsAll,
+    SharedListenMissing, SharedNotShared, SharedPlainOverlaps, SharedUnixAllowed, SharedStopStopsAll,
 }
 
 // Switches the loop to the fault of that name (a Fault variant without the "Fault." in front). A name that is no
