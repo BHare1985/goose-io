@@ -1071,3 +1071,86 @@ An event loop that supplies the unix capability SHALL accept `unix:/path` in `li
 #### Scenario: A loop without the capability
 - **WHEN** a library calls `dial("unix:/run/x.sock", tag, 0)` or `listen("unix:/run/x.sock", tag)` on an event loop that does not supply the unix capability
 - **THEN** the dial ends with exactly one `Closed` of reason `ConnectFailed` with kind `BadAddress` and no `Opened`, and `listen` returns an error of kind `BadAddress`
+
+### Requirement: The name resolution capability is named by its parts
+The contract SHALL have an optional capability named name-resolution, made of the operations `resolve`, `resolved_address` and `cancel_resolve`, the event `Resolved`, and the types `Query` and `ResolveStatus`. It SHALL have the declaration `supplies_name_resolution`, the query `has_name_resolution` and the compile-time check `require_name_resolution`, which names every operation of the capability and requires the declaration.
+
+#### Scenario: A loop without the capability
+- **WHEN** a library that calls `resolve` without a compile-time branch is built against an event loop that does not declare name-resolution
+- **THEN** the build fails and the error names `supplies_name_resolution` or `resolve`
+
+#### Scenario: A library that uses it optionally
+- **WHEN** a library that calls `resolve` only in the branch taken when `goose_io::has_name_resolution` is `Supplied` is built against the core-only loop
+- **THEN** it builds, and it runs `getaddrinfo` on a thread of its own and receives the addresses through `wake_with`
+
+### Requirement: A lookup ends in one Resolved
+`resolve(host, port, timeout_ms)` SHALL return a valid `Query` and deliver exactly one `Resolved` for it, unless it is cancelled, with `status` and `count`. `count` SHALL be above 0 only for `Found`. An empty host, a port outside 0 to 65535, or a finished loop SHALL return an invalid query and deliver nothing.
+
+#### Scenario: A name that exists
+- **WHEN** a library resolves a name the system knows
+- **THEN** it receives one `Resolved` with `Found` and a count of at least 1
+
+#### Scenario: A name that does not
+- **WHEN** a library resolves a name with no addresses
+- **THEN** it receives one `Resolved` with `NotFound` and count 0
+
+### Requirement: Resolved addresses are valid while the event is handled
+While a `Resolved` with `Found` is handled, `resolved_address(query, i)` for `i` from 0 to `count - 1` SHALL return an address `dial` accepts, with the port given to `resolve`, in the order a client should try them. Outside that handler, or for another `i`, it SHALL return an empty address.
+
+#### Scenario: Dialling a result
+- **WHEN** a library dials `resolved_address(query, 0)` in the `Resolved` handler
+- **THEN** the dial is to the first address of the result on the given port
+
+#### Scenario: After the handler
+- **WHEN** a library calls `resolved_address` in a later pass
+- **THEN** it returns an empty address
+
+### Requirement: A lookup is bounded and can be cancelled
+A lookup with no result after `timeout_ms` SHALL end with `TimedOut`. `cancel_resolve(query)` SHALL end a lookup with no `Resolved` after it. A lookup still running when the loop finishes SHALL end with `Cancelled` before the loop's last pass.
+
+#### Scenario: A slow name
+- **WHEN** a scripted name answers after 5000 ms and the timeout is 1000 ms
+- **THEN** `Resolved` arrives with `TimedOut` at 1000 ms on the loop's clock
+
+#### Scenario: A cancelled lookup
+- **WHEN** a library cancels a query before its result
+- **THEN** no `Resolved` is delivered for it
+
+### Requirement: Dial still takes only addresses
+Supplying name resolution SHALL NOT change `dial`: a host name given to `dial` SHALL still close with `ConnectFailed`, `BadAddress`, so resolving is always a step the library asks for.
+
+#### Scenario: A host name to dial
+- **WHEN** a library dials `example.test:80` on a loop that supplies name resolution
+- **THEN** the link gets `Closed` with `ConnectFailed`, `BadAddress`
+
+### Requirement: The shared listen capability is named by its parts
+The contract SHALL have an optional capability named shared-listen, made of the operation `listen_shared(address) -> Listener, ListenError`. It SHALL have the declaration `supplies_shared_listen`, the query `has_shared_listen` and the compile-time check `require_shared_listen`, which names every operation of the capability and requires the declaration.
+
+#### Scenario: A loop without the capability
+- **WHEN** a library that calls `listen_shared` without a compile-time branch is built against an event loop that does not declare shared-listen
+- **THEN** the build fails and the error names `supplies_shared_listen` or `listen_shared`
+
+#### Scenario: A library that uses it optionally
+- **WHEN** a library that calls `listen_shared` only in the branch taken when `goose_io::has_shared_listen` is `Supplied` is built against the core-only loop
+- **THEN** it builds, and only one loop listens, and the application uses one loop or hands links off
+
+### Requirement: Shared listeners hold one address together
+`listen_shared(address)` SHALL behave as `listen` except that it SHALL succeed while other shared listeners, in the same loop or another loop of the process, hold the address. Each connection to the address SHALL be accepted by exactly one shared listener that holds it.
+
+#### Scenario: Two loops on one port
+- **WHEN** two loops of one process each call `listen_shared` on the same address
+- **THEN** both succeed and every connection is accepted by one of them, never both
+
+### Requirement: Shared and plain listeners conflict
+A `listen` on an address that shared listeners hold SHALL fail with `AddressInUse`, and so SHALL a `listen_shared` on an address a plain listener holds. A `listen_shared` on a unix path SHALL fail with `BadAddress`.
+
+#### Scenario: A plain listen after a shared one
+- **WHEN** a loop listens shared on an address and another calls `listen` on it
+- **THEN** `listen` fails with `AddressInUse`
+
+### Requirement: A stopped shared listener says what it does with waiting connections
+When a shared listener is stopped, the other shared listeners SHALL go on accepting. Connections that were waiting to be accepted by the stopped listener MAY be reset by the system. A loop SHALL document whether it moves them to another listener or resets them.
+
+#### Scenario: One loop of several stops
+- **WHEN** one of three loops stops its shared listener
+- **THEN** new connections are accepted by the other two

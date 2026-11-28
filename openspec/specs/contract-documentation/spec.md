@@ -77,3 +77,25 @@ The "Supplied by" section of every page SHALL name every event loop in the repos
 #### Scenario: A contributor reads how to add a capability
 - **WHEN** a contributor reads `CONTRIBUTING.md` to add a capability
 - **THEN** it says to add `docs/capabilities/<name>.md` with the fixed sections and a checked example, and a row in the index
+
+### Requirement: The name resolution capability has a page
+`docs/capabilities/name-resolution.md` SHALL exist with the sections every capability page has, and SHALL explain a lookup from `resolve` to `Resolved`, the order of the addresses and how to try them, and the fallback of a resolver thread with wake. Its examples SHALL be quoted from `examples/capabilities/dial_by_name.goose` and its test, and the index SHALL have its row.
+
+#### Scenario: A reader deciding whether to use it
+- **WHEN** a library author reads the "When to use it" section of `docs/capabilities/name-resolution.md`
+- **THEN** it says to use name resolution whenever a client is given a host name, and to fall back to a resolver thread with wake on a loop without it
+
+#### Scenario: The page check
+- **WHEN** the capability page check runs after this change
+- **THEN** it finds the page, every section, every one of `resolve` and the other operations and events of name-resolution named under "What it is", and a checked example
+
+### Requirement: The shared listen capability has a page
+`docs/capabilities/shared-listen.md` SHALL exist with the sections every capability page has, and SHALL explain how connections are spread, what happens to connections waiting on a listener that stops, and when sharing is better than handing links off. Its examples SHALL be quoted from `examples/capabilities/loop_per_core.goose` and its test, and the index SHALL have its row.
+
+#### Scenario: A reader deciding whether to use it
+- **WHEN** a library author reads the "When to use it" section of `docs/capabilities/shared-listen.md`
+- **THEN** it says to share listening when each loop on its own thread can serve any connection, and to hand links off when one loop must see every connection first
+
+#### Scenario: The page check
+- **WHEN** the capability page check runs after this change
+- **THEN** it finds the page, every section, every one of `listen_shared` and the other operations and events of shared-listen named under "What it is", and a checked example
